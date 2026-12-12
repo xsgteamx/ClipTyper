@@ -1,0 +1,35 @@
+# .NET / WPF build outputs
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+dist/
+publish/
+*.nupkg
+*.snupkg
+
+# User-specific & IDE files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Debug / Crash / Temp files
+*.pdb
+*.log
+*.tmp
+*.bak
+smoke_err.txt
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store

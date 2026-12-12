@@ -1,0 +1,605 @@
+<Window x:Class="ClipTyper.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ClipTyper"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="416"
+        SizeToContent="Height"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgMain}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 顶栏：极简原生标题 + 分段页签 + 静默图标按钮 -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource BgSurface}"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="0,0,0,1"
+                Padding="16,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- 统一品牌应用图标 -->
+                    <Image Source="pack://application:,,,/Assets/app_icon.png"
+                           Width="22"
+                           Height="22"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           Margin="0,0,8,0"
+                           VerticalAlignment="Center"/>
+
+                    <TextBlock Text="ClipTyper"
+                               FontSize="13.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}"
+                               VerticalAlignment="Center"/>
+
+                    <!-- 分段页签：输入 / 设置 -->
+                    <Border Style="{StaticResource SegmentContainerStyle}" Margin="14,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="TabInputButton"
+                                    Content="输入"
+                                    Style="{StaticResource SegmentButtonStyle}"
+                                    Padding="11,3"
+                                    Click="TabInputButton_Click"/>
+                            <Button x:Name="TabSettingsButton"
+                                    Content="设置"
+                                    Style="{StaticResource SegmentButtonStyle}"
+                                    Padding="11,3"
+                                    Click="TabSettingsButton_Click"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 右侧静默图标操作（置顶 / 提权） -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="TopMostButton"
+                            Style="{StaticResource IconButtonStyle}"
+                            Click="TopMostButton_Click"
+                            ToolTip="窗口置顶">
+                        <Path x:Name="PinIconPath"
+                              Width="14" Height="14"
+                              Stretch="Uniform"
+                              Stroke="{DynamicResource TextSecondary}"
+                              StrokeThickness="1.7"
+                              StrokeLineJoin="Round"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              Data="M 12,17 V 22 M 9,10.8 C 9,11.6 8.5,12.2 7.9,12.6 L 6.1,13.5 C 5.4,13.8 5,14.5 5,15.2 V 16 H 19 V 15.2 C 19,14.5 18.6,13.8 17.9,13.5 L 16.1,12.6 C 15.5,12.2 15,11.6 15,10.8 V 6 H 16 A 1.5,1.5 0 0 0 16,3 H 8 A 1.5,1.5 0 0 0 8,6 H 9 Z"/>
+                    </Button>
+
+                    <Button x:Name="ElevateButton"
+                            Style="{StaticResource IconButtonStyle}"
+                            Margin="3,0,0,0"
+                            Click="ElevateButton_Click"
+                            ToolTip="以管理员身份重启（支持向管理员权限窗口输入）">
+                        <Path x:Name="ShieldIconPath"
+                              Width="14" Height="14"
+                              Stretch="Uniform"
+                              Stroke="{DynamicResource TextSecondary}"
+                              StrokeThickness="1.7"
+                              StrokeLineJoin="Round"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              Data="M 12,22 C 12,22 20,18 20,12 V 5 L 12,2 L 4,5 V 12 C 4,18 12,22 12,22 Z"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ==================== 视图 1：输入（清爽零滚动条） ==================== -->
+        <StackPanel x:Name="InputView" Grid.Row="1" Margin="16,16,16,14">
+
+            <!-- 1. 待输入密码区 -->
+            <StackPanel Margin="0,0,0,16">
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="SourceStatusDot" Width="7" Height="7" Fill="{DynamicResource TextMuted}" Margin="0,0,7,0"/>
+                        <TextBlock x:Name="SourceStatusText"
+                                   Text="等待输入或复制"
+                                   FontSize="12"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextSecondary}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="SyncClipboardButton"
+                                Content="同步剪贴板"
+                                Style="{StaticResource TextLinkButtonStyle}"
+                                Click="SyncClipboardButton_Click"
+                                ToolTip="重新读取系统剪贴板并恢复自动跟随"/>
+                        <Button x:Name="ClearInputButton"
+                                Content="清空"
+                                Style="{StaticResource TextLinkButtonStyle}"
+                                Margin="8,0,0,0"
+                                Click="ClearInputButton_Click"
+                                ToolTip="清空输入框与系统剪贴板"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 原生风格密码输入框（内嵌显隐眼睛图标） -->
+                <Border Style="{StaticResource InputShellStyle}" Height="40" Padding="10,0,6,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <PasswordBox x:Name="MaskedPasswordInput"
+                                     Grid.Column="0"
+                                     PasswordChar="●"
+                                     Background="Transparent"
+                                     Foreground="{DynamicResource TextPrimary}"
+                                     CaretBrush="{DynamicResource AccentPrimary}"
+                                     BorderThickness="0"
+                                     FontFamily="Consolas, Microsoft YaHei UI"
+                                     FontSize="13.5"
+                                     VerticalContentAlignment="Center"
+                                     PasswordChanged="MaskedPasswordInput_PasswordChanged"/>
+
+                        <TextBox x:Name="PlainPasswordInput"
+                                 Grid.Column="0"
+                                 Background="Transparent"
+                                 Foreground="{DynamicResource TextPrimary}"
+                                 CaretBrush="{DynamicResource AccentPrimary}"
+                                 BorderThickness="0"
+                                 FontFamily="Consolas, Microsoft YaHei UI"
+                                 FontSize="13.5"
+                                 VerticalContentAlignment="Center"
+                                 AcceptsReturn="False"
+                                 Visibility="Collapsed"
+                                 TextChanged="PlainPasswordInput_TextChanged"/>
+
+                        <TextBlock x:Name="InputPlaceholderText"
+                                   Grid.Column="0"
+                                   Text="复制密码自动同步，或直接输入 / Ctrl+V 粘贴..."
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextMuted}"
+                                   VerticalAlignment="Center"
+                                   Margin="2,0,0,0"
+                                   IsHitTestVisible="False"/>
+
+                        <!-- 内嵌明文/掩码切换按钮 -->
+                        <Button x:Name="ToggleRevealButton"
+                                Grid.Column="1"
+                                Style="{StaticResource IconButtonStyle}"
+                                Width="28" Height="28"
+                                Margin="4,0,0,0"
+                                Click="ToggleRevealButton_Click"
+                                ToolTip="显示 / 隐藏明文">
+                            <Grid>
+                                <Path x:Name="EyeOpenPath"
+                                      Width="15" Height="15"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondary}"
+                                      StrokeThickness="1.7"
+                                      StrokeLineJoin="Round"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Data="M 2,12 C 4.5,7 8,5 12,5 C 16,5 19.5,7 22,12 C 19.5,17 16,19 12,19 C 8,19 4.5,17 2,12 Z M 12,9 A 3,3 0 1 0 12,15 A 3,3 0 1 0 12,9 Z"/>
+                                <Path x:Name="EyeOffPath"
+                                      Width="15" Height="15"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondary}"
+                                      StrokeThickness="1.7"
+                                      StrokeLineJoin="Round"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Visibility="Collapsed"
+                                      Data="M 3,3 L 21,21 M 10.6,10.6 A 3,3 0 0 0 13.4,13.4 M 9.9,5.2 C 10.6,5.1 11.3,5 12,5 C 16,5 19.5,7 22,12 C 21.1,13.8 19.9,15.3 18.5,16.4 M 6.2,7.1 C 4.5,8.3 3.1,10 2,12 C 4.5,17 8,19 12,19 C 13.5,19 14.9,18.7 16.2,18.1"/>
+                            </Grid>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <TextBlock x:Name="InputHintText"
+                           Text=""
+                           FontSize="11.5"
+                           Foreground="{DynamicResource AccentAmber}"
+                           Margin="2,5,0,0"
+                           Visibility="Collapsed"/>
+            </StackPanel>
+
+            <!-- 2. 输入位置与锚点 -->
+            <StackPanel Margin="0,0,0,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="输入位置"
+                               FontSize="12.5"
+                               FontWeight="Medium"
+                               Foreground="{DynamicResource TextSecondary}"
+                               VerticalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Style="{StaticResource SegmentContainerStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="ModeFocusButton"
+                                        Content="当前焦点"
+                                        Style="{StaticResource SegmentButtonStyle}"
+                                        Click="ModeFocusButton_Click"/>
+                                <Button x:Name="ModeAnchorButton"
+                                        Content="指定锚点"
+                                        Style="{StaticResource SegmentButtonStyle}"
+                                        Click="ModeAnchorButton_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 可拖拽准星拾取按钮 -->
+                        <Border x:Name="CrosshairPickerButton"
+                                Background="{DynamicResource BgSurface}"
+                                BorderBrush="{DynamicResource BorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="7"
+                                Padding="10,4"
+                                Margin="8,0,0,0"
+                                Cursor="Cross"
+                                ToolTip="按住鼠标左键拖到目标输入框松开，或鼠标悬停按 Ctrl+Alt+A"
+                                MouseLeftButtonDown="CrosshairPicker_MouseLeftButtonDown"
+                                MouseMove="CrosshairPicker_MouseMove"
+                                MouseLeftButtonUp="CrosshairPicker_MouseLeftButtonUp"
+                                LostMouseCapture="CrosshairPicker_LostMouseCapture">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Width="13" Height="13"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource TextPrimary}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Margin="0,0,5,0"
+                                      Data="M 12,5 A 7,7 0 1 0 12,19 A 7,7 0 1 0 12,5 Z M 12,2 V 5 M 12,19 V 22 M 2,12 H 5 M 19,12 H 22"/>
+                                <TextBlock Text="拾取"
+                                           FontSize="12"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimary}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 按需展开的紧凑锚点状态行 -->
+                <Border x:Name="AnchorInfoBar"
+                        Background="{DynamicResource BgSurface}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="10,6"
+                        Margin="0,8,0,0"
+                        Visibility="Collapsed">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="AnchorBarDot" Width="6" Height="6" Fill="{DynamicResource AccentPrimary}" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="AnchorBarText"
+                                       Text="按住上方「拾取」拖到输入框，或按 Ctrl+Alt+A"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="250"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <StackPanel x:Name="AnchorActionIcons" Grid.Column="1" Orientation="Horizontal" Visibility="Collapsed">
+                            <Button Style="{StaticResource IconButtonStyle}"
+                                    Width="24" Height="24"
+                                    Click="PreviewAnchorButton_Click"
+                                    ToolTip="闪烁预览锚点位置">
+                                <Path Width="13" Height="13" Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M 12,9 A 3,3 0 1 0 12,15 A 3,3 0 1 0 12,9 Z M 12,3 V 6 M 12,18 V 21 M 3,12 H 6 M 18,12 H 21"/>
+                            </Button>
+                            <Button Style="{StaticResource IconButtonStyle}"
+                                    Width="24" Height="24"
+                                    Margin="2,0,0,0"
+                                    Click="SavePresetButton_Click"
+                                    ToolTip="记住该应用锚点预设（仅存坐标，无密码）">
+                                <Path Width="13" Height="13" Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.7"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M 19,21 H 5 A 2,2 0 0 1 3,19 V 5 A 2,2 0 0 1 5,3 H 16 L 21,8 V 19 A 2,2 0 0 1 19,21 Z M 17,21 V 13 H 7 V 21 M 7,3 V 8 H 15"/>
+                            </Button>
+                            <Button Style="{StaticResource IconButtonStyle}"
+                                    Width="24" Height="24"
+                                    Margin="2,0,0,0"
+                                    Click="ClearAnchorButton_Click"
+                                    ToolTip="清除锚点并切回当前焦点">
+                                <Path Width="11" Height="11" Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.9"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M 5,5 L 19,19 M 19,5 L 5,19"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 管理员提权提醒（仅当目标权限高于当前进程时出现） -->
+                <Border x:Name="ElevationWarningBar"
+                        Background="{DynamicResource WarningBg}"
+                        BorderBrush="{DynamicResource WarningBorder}"
+                        BorderThickness="1"
+                        CornerRadius="7"
+                        Padding="10,6"
+                        Margin="0,8,0,0"
+                        Visibility="Collapsed">
+                    <TextBlock Text="目标窗口以管理员权限运行，请点击右上角盾牌图标提权后重试。"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource WarningText}"
+                               TextWrapping="Wrap"/>
+                </Border>
+            </StackPanel>
+
+            <!-- 3. 延迟时间（单行分段 + 自定义） -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="延迟输入"
+                           FontSize="12.5"
+                           FontWeight="Medium"
+                           Foreground="{DynamicResource TextSecondary}"
+                           VerticalAlignment="Center"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource SegmentContainerStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="DelayChip0" Content="0s" Tag="0" Style="{StaticResource SegmentButtonStyle}" Padding="9,4" Click="DelayPreset_Click"/>
+                            <Button x:Name="DelayChip2" Content="2s" Tag="2" Style="{StaticResource SegmentButtonStyle}" Padding="9,4" Click="DelayPreset_Click"/>
+                            <Button x:Name="DelayChip3" Content="3s" Tag="3" Style="{StaticResource SegmentButtonStyle}" Padding="9,4" Click="DelayPreset_Click"/>
+                            <Button x:Name="DelayChip5" Content="5s" Tag="5" Style="{StaticResource SegmentButtonStyle}" Padding="9,4" Click="DelayPreset_Click"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource InputShellStyle}" Width="62" Height="30" Margin="8,0,0,0" Padding="6,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="DelaySecondsTextBox"
+                                     Background="Transparent"
+                                     Foreground="{DynamicResource TextPrimary}"
+                                     CaretBrush="{DynamicResource AccentPrimary}"
+                                     BorderThickness="0"
+                                     FontFamily="Consolas, Segoe UI"
+                                     FontSize="12.5"
+                                     TextAlignment="Center"
+                                     VerticalContentAlignment="Center"
+                                     Text="3"
+                                     TextChanged="DelaySecondsTextBox_TextChanged"/>
+                            <TextBlock Grid.Column="1" Text="s" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <!-- 细分割线 -->
+            <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,0,0,14"/>
+
+            <!-- 4. 主触发按钮 + 简洁底部提示 -->
+            <Button x:Name="StartStopButton"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Click="StartStopButton_Click">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="StartStopLabel" Text="开始倒计时输入 (3s)" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StartStopShortcutHint"
+                               Text="Ctrl+Alt+V"
+                               FontFamily="Consolas, Segoe UI"
+                               FontSize="11.5"
+                               Opacity="0.72"
+                               Margin="10,0,0,0"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+
+            <Grid Margin="2,10,2,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusFooterText"
+                           Text="仅模拟输入文本，不自动回车"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource TextMuted}"
+                           TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="1"
+                           Text="Esc 中止"
+                           FontFamily="Consolas, Microsoft YaHei UI"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource TextMuted}"
+                           Margin="10,0,0,0"/>
+            </Grid>
+        </StackPanel>
+
+        <!-- ==================== 视图 2：设置（低频项收纳，整齐克制） ==================== -->
+        <StackPanel x:Name="SettingsView" Grid.Row="1" Margin="16,14,16,14" Visibility="Collapsed">
+
+            <!-- 外观主题 -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="外观主题" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                <Border Grid.Column="1" Style="{StaticResource SegmentContainerStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="ThemeLightButton" Content="清透浅色" Style="{StaticResource SegmentButtonStyle}" Click="ThemeLightButton_Click"/>
+                        <Button x:Name="ThemeDarkButton" Content="中性炭黑" Style="{StaticResource SegmentButtonStyle}" Click="ThemeDarkButton_Click"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 模拟输入引擎 -->
+            <StackPanel Margin="0,0,0,12">
+                <Grid Margin="0,0,0,6">
+                    <TextBlock Text="模拟引擎" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource TextSecondary}"/>
+                    <TextBlock Text="远程桌面或虚拟机可切至 ScanCode" FontSize="11" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+                <Border Style="{StaticResource SegmentContainerStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="EngineUnicodeButton" Grid.Column="0" Content="Unicode · 防输入法" Style="{StaticResource SegmentButtonStyle}" Padding="8,5" Click="EngineUnicodeButton_Click"/>
+                        <Button x:Name="EngineScanCodeButton" Grid.Column="1" Content="ScanCode · 硬件兼容" Style="{StaticResource SegmentButtonStyle}" Padding="8,5" Click="EngineScanCodeButton_Click"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- 字符间隔 -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="字符间隔" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource SegmentContainerStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="MsChip0" Content="0ms" Tag="0" Style="{StaticResource SegmentButtonStyle}" Padding="8,4" Click="IntervalPreset_Click"/>
+                            <Button x:Name="MsChip15" Content="15ms" Tag="15" Style="{StaticResource SegmentButtonStyle}" Padding="8,4" Click="IntervalPreset_Click"/>
+                            <Button x:Name="MsChip40" Content="40ms" Tag="40" Style="{StaticResource SegmentButtonStyle}" Padding="8,4" Click="IntervalPreset_Click"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource InputShellStyle}" Width="62" Height="30" Margin="8,0,0,0" Padding="5,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="IntervalMsTextBox"
+                                     Background="Transparent"
+                                     Foreground="{DynamicResource TextPrimary}"
+                                     CaretBrush="{DynamicResource AccentPrimary}"
+                                     BorderThickness="0"
+                                     FontFamily="Consolas, Segoe UI"
+                                     FontSize="12"
+                                     TextAlignment="Center"
+                                     VerticalContentAlignment="Center"
+                                     Text="15"
+                                     TextChanged="SettingControl_Changed"/>
+                            <TextBlock Grid.Column="1" Text="ms" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <!-- 现代 Toggle Switch 列表 -->
+            <Border Background="{DynamicResource BgSurface}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Margin="0,0,0,12">
+                <StackPanel>
+                    <Grid Margin="12,9">
+                        <StackPanel>
+                            <TextBlock Text="焦点突变立即熔断" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="被其他弹窗抢走焦点时立刻停止，防止泄密" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,1,0,0"/>
+                        </StackPanel>
+                        <CheckBox x:Name="AbortOnFocusChangeCheck" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="SettingControl_Changed" Unchecked="SettingControl_Changed"/>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource BorderSubtle}"/>
+
+                    <Grid Margin="12,9">
+                        <StackPanel>
+                            <TextBlock Text="输完自动清空内容" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="输入完成后清空输入框与系统剪贴板" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,1,0,0"/>
+                        </StackPanel>
+                        <CheckBox x:Name="AutoClearClipboardCheck" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="SettingControl_Changed" Unchecked="SettingControl_Changed"/>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource BorderSubtle}"/>
+
+                    <Grid Margin="12,9">
+                        <StackPanel>
+                            <TextBlock Text="类人随机打字节奏" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="在字符间隔中加入轻度随机抖动" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,1,0,0"/>
+                        </StackPanel>
+                        <CheckBox x:Name="HumanizeJitterCheck" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="SettingControl_Changed" Unchecked="SettingControl_Changed"/>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource BorderSubtle}"/>
+
+                    <Grid Margin="12,8">
+                        <TextBlock Text="锚点点击后恢复鼠标位置" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="RestoreCursorCheck" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="SettingControl_Changed" Unchecked="SettingControl_Changed"/>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource BorderSubtle}"/>
+
+                    <Grid Margin="12,8">
+                        <TextBlock Text="关闭窗口时最小化到托盘" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="MinimizeToTrayCheck" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="SettingControl_Changed" Unchecked="SettingControl_Changed"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 已保存的应用锚点预设 -->
+            <StackPanel x:Name="SavedPresetsSection" Margin="0,0,0,10" Visibility="Collapsed">
+                <TextBlock Text="已保存的应用锚点（仅坐标，无密码）" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,6"/>
+                <Border Background="{DynamicResource BgSurface}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="8,4">
+                    <ItemsControl x:Name="SavedPresetsList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="2,3">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding DisplayLabel}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextPrimary}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <Button Content="应用"
+                                                Tag="{Binding}"
+                                                Style="{StaticResource TextLinkButtonStyle}"
+                                                Click="ApplyPresetItem_Click"/>
+                                        <Button Content="删除"
+                                                Tag="{Binding}"
+                                                Style="{StaticResource TextLinkButtonStyle}"
+                                                Margin="6,0,0,0"
+                                                Click="DeletePresetItem_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+
+            <!-- 全局快捷键状态行 -->
+            <TextBlock x:Name="HotkeyInfoText"
+                       Text="全局热键：Ctrl+Alt+V 输入  ·  Ctrl+Alt+A 锁定锚点  ·  Esc 中止"
+                       FontSize="11"
+                       Foreground="{DynamicResource TextMuted}"
+                       HorizontalAlignment="Center"/>
+        </StackPanel>
+    </Grid>
+</Window>
